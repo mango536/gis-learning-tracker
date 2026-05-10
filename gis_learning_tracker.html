@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GIS Learning Tracker — Jennifer Farmer</title>
+<style>
+  :root {
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --color-bg: #ffffff;
+    --color-bg-secondary: #f5f5f5;
+    --color-bg-tertiary: #eeeeee;
+    --color-text: #1a1a1a;
+    --color-text-secondary: #555555;
+    --color-text-tertiary: #888888;
+    --color-border: #e0e0e0;
+    --color-border-secondary: #cccccc;
+    --color-accent: #2563eb;
+    --color-success: #16a34a;
+    --color-success-bg: #dcfce7;
+    --color-warning: #b45309;
+    --color-warning-bg: #fef3c7;
+    --color-danger: #dc2626;
+    --color-danger-bg: #fee2e2;
+    --color-info: #0369a1;
+    --color-info-bg: #e0f2fe;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); background: var(--color-bg); color: var(--color-text); max-width: 860px; margin: 0 auto; padding: 2rem 1.5rem; }
+  h1 { font-size: 22px; font-weight: 600; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: var(--color-text-tertiary); margin-bottom: 1.5rem; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .tab { padding: 6px 14px; border-radius: var(--radius); border: 1px solid var(--color-border); background: transparent; cursor: pointer; font-size: 13px; color: var(--color-text-secondary); transition: all .15s; }
+  .tab.active { background: var(--color-bg-secondary); color: var(--color-text); border-color: var(--color-border-secondary); font-weight: 500; }
+  .panel { display: none; } .panel.active { display: block; }
+  .sec { font-size: 11px; font-weight: 600; color: var(--color-text-tertiary); letter-spacing: .07em; text-transform: uppercase; margin: 1.5rem 0 10px; }
+  .sec:first-child { margin-top: 0; }
+  .item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: var(--radius); border: 1px solid var(--color-border); background: var(--color-bg); margin-bottom: 8px; cursor: pointer; transition: border-color .15s; }
+  .item:hover { border-color: var(--color-border-secondary); }
+  .item.done { opacity: .5; } .item.done .ititle { text-decoration: line-through; }
+  .cb { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--color-border-secondary); flex-shrink: 0; margin-top: 1px; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+  .cb.checked { background: var(--color-success-bg); border-color: var(--color-success); }
+  .cb.checked::after { content: ''; width: 10px; height: 6px; border-left: 2px solid var(--color-success); border-bottom: 2px solid var(--color-success); transform: rotate(-45deg) translateY(-2px); display: block; }
+  .ibody { flex: 1; min-width: 0; }
+  .ititle { font-size: 14px; color: var(--color-text); line-height: 1.4; }
+  .imeta { font-size: 12px; color: var(--color-text-tertiary); margin-top: 3px; }
+  .badge { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 20px; margin-left: 6px; font-weight: 500; }
+  .p-urgent { background: var(--color-danger-bg); color: var(--color-danger); }
+  .p-high { background: var(--color-danger-bg); color: var(--color-danger); }
+  .p-med { background: var(--color-warning-bg); color: var(--color-warning); }
+  .p-low { background: var(--color-info-bg); color: var(--color-info); }
+  .t-daily { background: var(--color-danger-bg); color: var(--color-danger); }
+  .t-weekly { background: var(--color-warning-bg); color: var(--color-warning); }
+  .t-monthly { background: var(--color-info-bg); color: var(--color-info); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .stat { background: var(--color-bg-secondary); border-radius: var(--radius); padding: 12px; text-align: center; }
+  .stat-num { font-size: 22px; font-weight: 600; color: var(--color-text); }
+  .stat-label { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+  .prog { height: 8px; background: var(--color-bg-tertiary); border-radius: 4px; margin-bottom: 1.5rem; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--color-success); border-radius: 4px; transition: width .3s; }
+  .empty { text-align: center; color: var(--color-text-tertiary); font-size: 14px; padding: 1.5rem 0; }
+  .form-card { background: var(--color-bg-secondary); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-top: 1.5rem; }
+  .form-title { font-size: 13px; font-weight: 600; color: var(--color-text); margin-bottom: 12px; }
+  .form-row { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .form-row input, .form-row select { font-size: 13px; flex: 1; min-width: 120px; padding: 6px 10px; border: 1px solid var(--color-border-secondary); border-radius: var(--radius); background: var(--color-bg); color: var(--color-text); }
+  .form-row button { font-size: 13px; white-space: nowrap; padding: 6px 14px; border-radius: var(--radius); border: none; background: var(--color-accent); color: white; cursor: pointer; }
+  .form-row button:hover { opacity: .9; }
+  .cert-card { background: var(--color-bg); border: 1px solid var(--color-border); border-radius: var(--radius-lg); padding: 12px 14px; margin-bottom: 10px; }
+  .cert-name { font-size: 14px; font-weight: 500; color: var(--color-text); }
+  .cert-meta { font-size: 12px; color: var(--color-text-secondary); margin-top: 5px; display: flex; gap: 12px; flex-wrap: wrap; }
+  .cert-org { color: var(--color-info); font-weight: 500; }
+  .assign-btn { font-size: 11px; padding: 2px 8px; border-radius: var(--radius); border: 1px solid var(--color-border-secondary); background: transparent; cursor: pointer; color: var(--color-text-secondary); margin-left: 6px; }
+  .assign-btn:hover { background: var(--color-bg-secondary); }
+  .storage-note { font-size: 11px; color: var(--color-text-tertiary); margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--color-border); }
+</style>
+</head>
+<body>
+
+<h1>GIS Learning Tracker</h1>
+<p class="subtitle">Jennifer Farmer — Skills development, goals, and certificate repository</p>
+
+<div class="tabs">
+  <button class="tab active" onclick="showTab('overview')">Overview</button>
+  <button class="tab" onclick="showTab('master')">Master plan</button>
+  <button class="tab" onclick="showTab('goals')">Goals</button>
+  <button class="tab" onclick="showTab('weekly')">This week</button>
+  <button class="tab" onclick="showTab('daily')">Today</button>
+  <button class="tab" onclick="showTab('certs')">Certificates</button>
+</div>
+
+<div id="tab-overview" class="panel active">
+  <div class="stats" id="stats"></div>
+  <div class="prog"><div class="prog-fill" id="prog-fill"></div></div>
+  <div id="overview-content"></div>
+</div>
+
+<div id="tab-master" class="panel">
+  <div class="sec">In progress</div><div id="m-inprogress"></div>
+  <div class="sec">To start</div><div id="m-todo"></div>
+  <div class="sec">Completed</div><div id="m-done"></div>
+  <div class="form-card">
+    <div class="form-title">Add to master plan</div>
+    <div class="form-row"><input type="text" id="m-input" placeholder="Skill or course name..." /></div>
+    <div class="form-row"><input type="text" id="m-meta" placeholder="Notes or source URL (optional)" /></div>
+    <div class="form-row">
+      <select id="m-priority"><option value="urgent">Urgent</option><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select>
+      <select id="m-status"><option value="todo">To start</option><option value="inprogress">In progress</option></select>
+      <button onclick="addMaster()">+ Add</button>
+    </div>
+  </div>
+</div>
+
+<div id="tab-goals" class="panel">
+  <div class="sec">Active goals</div><div id="g-active"></div>
+  <div class="sec">Completed goals</div><div id="g-done"></div>
+  <div class="form-card">
+    <div class="form-title">Add a learning goal</div>
+    <div class="form-row"><input type="text" id="g-input" placeholder="What do you want to learn or achieve?" /></div>
+    <div class="form-row"><input type="text" id="g-meta" placeholder="Notes (optional)" /></div>
+    <div class="form-row">
+      <select id="g-priority"><option value="urgent">Urgent</option><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select>
+      <select id="g-freq"><option value="daily">Work on daily</option><option value="weekly" selected>Work on weekly</option><option value="monthly">Work on monthly</option></select>
+    </div>
+    <div class="form-row">
+      <input type="text" id="g-target" placeholder="Target completion (e.g. end of May, 2 weeks)" />
+      <button onclick="addGoal()">+ Add goal</button>
+    </div>
+  </div>
+</div>
+
+<div id="tab-weekly" class="panel">
+  <div class="sec">This week's goals</div><div id="w-todo"></div>
+  <div class="sec">Completed this week</div><div id="w-done"></div>
+  <div class="form-card">
+    <div class="form-title">Add to this week</div>
+    <div class="form-row">
+      <input type="text" id="w-input" placeholder="Weekly goal or task..." />
+      <select id="w-priority"><option value="urgent">Urgent</option><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select>
+      <button onclick="addWeekly()">+ Add</button>
+    </div>
+  </div>
+</div>
+
+<div id="tab-daily" class="panel">
+  <div class="sec">Today's tasks</div><div id="d-todo"></div>
+  <div class="sec">Done today</div><div id="d-done"></div>
+  <div class="form-card">
+    <div class="form-title">Add to today</div>
+    <div class="form-row">
+      <input type="text" id="d-input" placeholder="Task for today..." />
+      <select id="d-priority"><option value="urgent">Urgent</option><option value="high">High</option><option value="med" selected>Medium</option><option value="low">Low</option></select>
+      <button onclick="addDaily()">+ Add</button>
+    </div>
+  </div>
+</div>
+
+<div id="tab-certs" class="panel">
+  <div class="sec">My certificates &amp; completed courses</div>
+  <div id="cert-list"></div>
+  <div class="form-card">
+    <div class="form-title">Add a certificate or completed course</div>
+    <div class="form-row"><input type="text" id="c-name" placeholder="Certificate or course name..." /></div>
+    <div class="form-row">
+      <input type="text" id="c-org" placeholder="Issuing organization (e.g. Esri, Oregon State)" />
+      <input type="text" id="c-date" placeholder="Date completed (e.g. June 2016)" />
+    </div>
+    <div class="form-row">
+      <input type="text" id="c-notes" placeholder="Notes or credential ID (optional)" />
+      <button onclick="addCert()">+ Add</button>
+    </div>
+  </div>
+</div>
+
+<p class="storage-note">Data is saved automatically in your browser's localStorage. To back up your data, copy the JSON from the browser console: <code>localStorage.getItem('gis_tracker_v2')</code></p>
+
+<script>
+const DEF = {
+  master:[
+    {id:1,title:"Automate the Boring Stuff with Python (3rd ed.)",meta:"Book — in progress",priority:"high",done:false,status:"inprogress"},
+    {id:2,title:"GitHub — Introduction to GitHub",meta:"skills.github.com",priority:"high",done:false,status:"inprogress"},
+    {id:3,title:"SpatialThoughts — Python for GIS",meta:"spatialthoughts.com",priority:"high",done:false,status:"inprogress"},
+    {id:4,title:"ArcGIS Pro — migrating from ArcMap",meta:"learn.arcgis.com — requires personal use license",priority:"high",done:false,status:"todo"},
+    {id:5,title:"Arcade — Introduction to Arcade",meta:"learn.arcgis.com",priority:"med",done:false,status:"todo"},
+    {id:6,title:"Survey123 — Create Smart Surveys and Forms",meta:"learn.arcgis.com — 6 courses",priority:"med",done:false,status:"todo"},
+    {id:7,title:"Field Maps — Collect Data in the Field Using ArcGIS Apps",meta:"learn.arcgis.com — 9 courses",priority:"med",done:false,status:"todo"},
+    {id:8,title:"GIS for Climate Action MOOC",meta:"learn.arcgis.com — 6 weeks",priority:"low",done:false,status:"todo"},
+    {id:9,title:"GitHub portfolio project — Python GIS script",meta:"Build and publish a geospatial Python project",priority:"med",done:false,status:"todo"},
+    {id:10,title:"ArcGIS Personal Use License",meta:"$100/yr — unlocks Pro, Survey123, Field Maps, academy courses",priority:"high",done:false,status:"todo"},
+    {id:11,title:"ESRI Geographic App Development course",meta:"Completed",priority:"high",done:true,status:"done"},
+    {id:12,title:"17+ ESRI professional development courses",meta:"Python scripting 100%, spatial analysis, model building, georeferencing",priority:"high",done:true,status:"done"},
+  ],
+  goals:[
+    {id:1,title:"Build Python automation skills for GIS workflows",meta:"Focus on ArcPy and geospatial libraries",priority:"high",freq:"weekly",target:"End of summer 2025",done:false},
+    {id:2,title:"Become proficient in ArcGIS Pro",meta:"Transition from ArcMap — core skill for all target positions",priority:"urgent",freq:"weekly",target:"Within 2 months of license purchase",done:false},
+    {id:3,title:"Complete Survey123 and Field Maps learning path",meta:"Closes key skills gap across target positions",priority:"med",freq:"weekly",target:"Within 6 weeks",done:false},
+  ],
+  weekly:[
+    {id:1,title:"Read chapters 1-4 of Automate the Boring Stuff",meta:"Python fundamentals",priority:"high",done:false},
+    {id:2,title:"Complete GitHub Introduction course",meta:"skills.github.com",priority:"high",done:false},
+    {id:3,title:"Purchase ArcGIS Personal Use License",meta:"$100/yr at esri.com/personaluse",priority:"urgent",done:false},
+    {id:4,title:"Explore SpatialThoughts Python for GIS",meta:"spatialthoughts.com",priority:"med",done:false},
+  ],
+  daily:[
+    {id:1,title:"Read Automate the Boring Stuff — continue current chapter",meta:"Python practice",priority:"high",done:false},
+    {id:2,title:"Job board check — geospatial, ArcGIS, cartographer",meta:"careers.wa.gov, oregonjobs.gov, usajobs.gov, indeed.com",priority:"med",done:false},
+  ],
+  certs:[
+    {id:1,name:"Graduate Certificate — Geographic Information Science and Systems",org:"Oregon State University",date:"June 2016",notes:"GPA 3.89 / 4.0"},
+    {id:2,name:"Bachelor of Science — Environmental Science",org:"Oregon State University",date:"June 2015",notes:"Magna Cum Laude, GPA 3.75 / 4.0. Focus: Applied Resource Ecology. Minor: Fish and Wildlife Management"},
+    {id:3,name:"Python Scripting for Map Automation",org:"Esri",date:"February 2016",notes:"Score: 100%"},
+    {id:4,name:"Basics of Python (for ArcGIS 10)",org:"Esri",date:"January 2016",notes:"Score: 80%"},
+    {id:5,name:"Python for Everyone",org:"Esri",date:"January 2016",notes:"Score: 80%"},
+    {id:6,name:"Geographic App Development",org:"Esri",date:"2025",notes:"Completed"},
+    {id:7,name:"Learning ArcGIS Spatial Analyst",org:"Esri",date:"September 2015",notes:"Score: 90%"},
+    {id:8,name:"Solving Spatial Problems Using ArcGIS",org:"Esri",date:"June 2015",notes:"Score: 90%"},
+    {id:9,name:"Map Your Data with ArcGIS Maps for Office",org:"Esri",date:"July 2018",notes:"Score: 80%"},
+    {id:10,name:"Certified Interpretive Guide",org:"National Association for Interpretation",date:"During Clark County Wetlands volunteer tenure",notes:"3-year volunteer role at Clark County Wetlands, Las Vegas NV"},
+  ]
+};
+
+let data;
+function load(){
+  try{const s=localStorage.getItem('gis_tracker_v2');data=s?JSON.parse(s):JSON.parse(JSON.stringify(DEF));}catch(e){data=JSON.parse(JSON.stringify(DEF));}
+  render();
+}
+function save(){try{localStorage.setItem('gis_tracker_v2',JSON.stringify(data));}catch(e){}}
+
+function showTab(name){
+  const names=['overview','master','goals','weekly','daily','certs'];
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',names[i]===name));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+function pBadge(p){const l={urgent:'Urgent',high:'High',med:'Medium',low:'Low'};return `<span class="badge p-${p}">${l[p]||p}</span>`;}
+function fBadge(f){const l={daily:'Daily',weekly:'Weekly',monthly:'Monthly'};return `<span class="badge t-${f}">${l[f]||f}</span>`;}
+
+function mkItem(item,onToggle,extraBadge=''){
+  const div=document.createElement('div');
+  div.className='item'+(item.done?' done':'');
+  div.innerHTML=`<div class="cb${item.done?' checked':''}"></div><div class="ibody"><div class="ititle">${item.title}${pBadge(item.priority)}${extraBadge}</div>${item.meta?`<div class="imeta">${item.meta}</div>`:''}</div>`;
+  div.addEventListener('click',()=>onToggle(item));
+  return div;
+}
+
+function mkGoalItem(item){
+  const div=document.createElement('div');
+  div.className='item'+(item.done?' done':'');
+  const aw=`<button class="assign-btn" onclick="event.stopPropagation();assignGoal(${item.id},'weekly')">+ This week</button>`;
+  const ad=`<button class="assign-btn" onclick="event.stopPropagation();assignGoal(${item.id},'daily')">+ Today</button>`;
+  div.innerHTML=`<div class="cb${item.done?' checked':''}"></div><div class="ibody"><div class="ititle">${item.title}${pBadge(item.priority)}${fBadge(item.freq)}</div><div class="imeta">${item.target?'Target: '+item.target+' &nbsp;·&nbsp; ':''} ${item.meta||''}${!item.done?' '+aw+ad:''}</div></div>`;
+  div.addEventListener('click',e=>{if(e.target.tagName==='BUTTON')return;toggleGoal(item);});
+  return div;
+}
+
+function renderInto(el,items,onToggle,extraFn){
+  el.innerHTML='';
+  if(!items.length){el.innerHTML='<div class="empty">Nothing here yet</div>';return;}
+  items.forEach(item=>el.appendChild(extraFn?extraFn(item):mkItem(item,onToggle)));
+}
+
+function renderCerts(){
+  const el=document.getElementById('cert-list');el.innerHTML='';
+  if(!data.certs.length){el.innerHTML='<div class="empty">No certificates added yet</div>';return;}
+  data.certs.forEach(c=>{
+    const div=document.createElement('div');div.className='cert-card';
+    div.innerHTML=`<div class="cert-name">${c.name}</div><div class="cert-meta"><span class="cert-org">${c.org}</span><span>${c.date}</span>${c.notes?`<span>${c.notes}</span>`:''}</div>`;
+    el.appendChild(div);
+  });
+}
+
+function render(){
+  renderInto(document.getElementById('m-inprogress'),data.master.filter(i=>i.status==='inprogress'&&!i.done),toggleMaster);
+  renderInto(document.getElementById('m-todo'),data.master.filter(i=>i.status==='todo'&&!i.done),toggleMaster);
+  renderInto(document.getElementById('m-done'),data.master.filter(i=>i.done),toggleMaster);
+  renderInto(document.getElementById('g-active'),data.goals.filter(i=>!i.done),null,mkGoalItem);
+  renderInto(document.getElementById('g-done'),data.goals.filter(i=>i.done),null,mkGoalItem);
+  renderInto(document.getElementById('w-todo'),data.weekly.filter(i=>!i.done),toggleWeekly);
+  renderInto(document.getElementById('w-done'),data.weekly.filter(i=>i.done),toggleWeekly);
+  renderInto(document.getElementById('d-todo'),data.daily.filter(i=>!i.done),toggleDaily);
+  renderInto(document.getElementById('d-done'),data.daily.filter(i=>i.done),toggleDaily);
+  renderCerts();renderOverview();
+}
+
+function renderOverview(){
+  const total=data.master.length,done=data.master.filter(i=>i.done).length,inprog=data.master.filter(i=>i.status==='inprogress'&&!i.done).length;
+  const wDone=data.weekly.filter(i=>i.done).length,dDone=data.daily.filter(i=>i.done).length;
+  document.getElementById('stats').innerHTML=`
+    <div class="stat"><div class="stat-num">${done}/${total}</div><div class="stat-label">Skills complete</div></div>
+    <div class="stat"><div class="stat-num">${inprog}</div><div class="stat-label">In progress</div></div>
+    <div class="stat"><div class="stat-num">${wDone}/${data.weekly.length}</div><div class="stat-label">Weekly done</div></div>
+    <div class="stat"><div class="stat-num">${dDone}/${data.daily.length}</div><div class="stat-label">Today done</div></div>
+    <div class="stat"><div class="stat-num">${data.certs.length}</div><div class="stat-label">Certificates</div></div>`;
+  const pct=total?Math.round((done/total)*100):0;
+  document.getElementById('prog-fill').style.width=pct+'%';
+  const oc=document.getElementById('overview-content');oc.innerHTML='';
+  const priority=[...data.master.filter(i=>i.priority==='urgent'&&!i.done),...data.master.filter(i=>i.priority==='high'&&!i.done)];
+  if(priority.length){const l=document.createElement('div');l.className='sec';l.textContent='Priority items — master plan';oc.appendChild(l);priority.slice(0,5).forEach(item=>oc.appendChild(mkItem(item,toggleMaster)));}
+  const td=data.daily.filter(i=>!i.done);
+  if(td.length){const l=document.createElement('div');l.className='sec';l.style.marginTop='1.5rem';l.textContent="Today's remaining tasks";oc.appendChild(l);td.forEach(item=>oc.appendChild(mkItem(item,toggleDaily)));}
+}
+
+function toggleMaster(item){const f=data.master.find(i=>i.id===item.id);if(f){f.done=!f.done;f.status=f.done?'done':(f.status==='done'?'todo':f.status);}save();render();}
+function toggleWeekly(item){const f=data.weekly.find(i=>i.id===item.id);if(f)f.done=!f.done;save();render();}
+function toggleDaily(item){const f=data.daily.find(i=>i.id===item.id);if(f)f.done=!f.done;save();render();}
+function toggleGoal(item){const f=data.goals.find(i=>i.id===item.id);if(f)f.done=!f.done;save();render();}
+
+function assignGoal(id,where){
+  const g=data.goals.find(i=>i.id===id);if(!g)return;
+  const list=where==='weekly'?data.weekly:data.daily;
+  const ids=list.map(i=>i.id);
+  list.push({id:ids.length?Math.max(...ids)+1:1,title:g.title,meta:'From goals',priority:g.priority,done:false});
+  save();render();showTab(where==='weekly'?'weekly':'daily');
+}
+
+function nextId(list){const ids=list.map(i=>i.id);return ids.length?Math.max(...ids)+1:1;}
+
+function addMaster(){
+  const t=document.getElementById('m-input').value.trim();if(!t)return;
+  data.master.push({id:nextId(data.master),title:t,meta:document.getElementById('m-meta').value.trim(),priority:document.getElementById('m-priority').value,done:false,status:document.getElementById('m-status').value});
+  ['m-input','m-meta'].forEach(id=>document.getElementById(id).value='');save();render();
+}
+function addGoal(){
+  const t=document.getElementById('g-input').value.trim();if(!t)return;
+  data.goals.push({id:nextId(data.goals),title:t,meta:document.getElementById('g-meta').value.trim(),priority:document.getElementById('g-priority').value,freq:document.getElementById('g-freq').value,target:document.getElementById('g-target').value.trim(),done:false});
+  ['g-input','g-meta','g-target'].forEach(id=>document.getElementById(id).value='');save();render();
+}
+function addWeekly(){
+  const t=document.getElementById('w-input').value.trim();if(!t)return;
+  data.weekly.push({id:nextId(data.weekly),title:t,priority:document.getElementById('w-priority').value,done:false});
+  document.getElementById('w-input').value='';save();render();
+}
+function addDaily(){
+  const t=document.getElementById('d-input').value.trim();if(!t)return;
+  data.daily.push({id:nextId(data.daily),title:t,priority:document.getElementById('d-priority').value,done:false});
+  document.getElementById('d-input').value='';save();render();
+}
+function addCert(){
+  const n=document.getElementById('c-name').value.trim();if(!n)return;
+  const ids=data.certs.map(i=>i.id);
+  data.certs.push({id:ids.length?Math.max(...ids)+1:1,name:n,org:document.getElementById('c-org').value.trim(),date:document.getElementById('c-date').value.trim(),notes:document.getElementById('c-notes').value.trim()});
+  ['c-name','c-org','c-date','c-notes'].forEach(id=>document.getElementById(id).value='');save();render();
+}
+
+document.querySelectorAll('input[type="text"]').forEach(inp=>{
+  inp.addEventListener('keydown',e=>{
+    if(e.key!=='Enter')return;
+    const id=inp.id;
+    if(id.startsWith('m-'))addMaster();
+    else if(id.startsWith('g-'))addGoal();
+    else if(id.startsWith('w-'))addWeekly();
+    else if(id.startsWith('d-'))addDaily();
+    else if(id.startsWith('c-'))addCert();
+  });
+});
+
+load();
+</script>
+</body>
+</html>
